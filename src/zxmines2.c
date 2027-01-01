@@ -114,7 +114,10 @@ char gfx[12*8] = {
 #define TextBG_Cyan()       printf( "\x1B[%um", 46 )
 #define TextBG_White()      printf( "\x1B[%um", 47 )
 #define TextColor(x)        printf( "\x1B[%um", (x) )
-#define TextGotoXY(x,y)     printf( "\x1B[%u;%uH",(y),(x))
+// La consola ANSI de z88dk 1.x ponía ESC[y;xH en la fila y (columna x-1); la de hoy
+// la pone en la fila y-1, como manda ANSI. Se suma 1 para que el texto salga donde
+// salía en 2003.
+#define TextGotoXY(x,y)     printf( "\x1B[%u;%uH",(y)+1,(x))
 #define TextClearScreen()   printf( "\x1B[2J" )
 #define getakey() getchar()
 

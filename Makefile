@@ -54,7 +54,11 @@ SRC_DIR   := src
 BAS_DIR   := $(SRC_DIR)/bas
 SRC       := $(SRC_DIR)/$(NAME).c
 SRC_DEPS  := $(SRC_DIR)/gfxlib.c
-ZCC_FLAGS := +zx -clib=ansi -O2 -vn
+# La consola ANSI de z88dk 1.x era de 36 columnas (caracteres de 7 píxeles) con la fuente
+# de la ROM, y el juego coloca el texto con esas coordenadas (TextGotoXY). La de ahora es
+# de 64 columnas por defecto y trae su propia fuente, así que se fijan ansicolumns=36 y
+# ansifont=15616 (0x3D00, el espacio en la fuente de la ROM; ansifont apunta al carácter 32).
+ZCC_FLAGS := +zx -clib=ansi -pragma-define:ansicolumns=36 -pragma-define:ansifont=15616 -pragma-define:ansifont_is_packed=0 -O2 -vn
 ZCC_LIBS  := -lndos
 CODE_ADDR := 32768
 
