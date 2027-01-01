@@ -1,10 +1,14 @@
 # ZXMines2: Makefile principal (flujo Docker).
 #
-#   make        -> TAP, TZX y DSK
+#   make        -> TAP, TZX y DSK, con y sin pantalla de carga
 #   make tap    -> artifacts/zxmines2.tap (cargador BASIC + pantalla de carga + juego)
 #   make tzx    -> artifacts/zxmines2.tzx (los mismos bloques que el TAP, con pausas)
 #   make dsk    -> artifacts/zxmines2.dsk (disco +3: DISK, el cargador que carga la opción
 #                  "Loader" del menú, SCREEN y ZXMINES2)
+#   make tap-noscr, tzx-noscr, dsk-noscr
+#               -> lo mismo sin pantalla de carga: artifacts/zxmines2-no-loading-screen.*
+#                  (cargador BASIC + juego; en el disco, DISK y ZXMINES2)
+#   make noscr  -> los tres sin pantalla de carga
 #   make screen -> build/screen.scr (solo la pantalla de carga, PNG -> SCR)
 #   make image  -> reconstruye la imagen del contenedor (si cambió el Dockerfile)
 #   make clean  -> borra build/ y los artefactos
@@ -19,6 +23,8 @@
 # original, el de la cinta de 2003.
 # En el disco el cargador es src/bas/disk.bas, que carga la pantalla y el juego por su nombre
 # (en disco no vale LOAD "").
+# Las versiones sin pantalla de carga, como la original zxmines2-no-loading.screen.tap, usan
+# src/bas/loader-noscr.bas y src/bas/disk-noscr.bas, que solo cargan el juego.
 
 DOCKER     ?= docker
 IMAGE      ?= zxmines2-builder
@@ -62,17 +68,29 @@ LOADER_TAP  := $(BUILD)/loader.tap
 DISK_TAP    := $(BUILD)/disk.tap
 DISK_TAPE   := $(BUILD)/$(NAME)-disk.tap
 
+NOSCR             := $(NAME)-no-loading-screen
+LOADER_NOSCR_TAP  := $(BUILD)/loader-noscr.tap
+DISK_NOSCR_TAP    := $(BUILD)/disk-noscr.tap
+DISK_NOSCR_TAPE   := $(BUILD)/$(NOSCR)-disk.tap
+
 TARGET_TAP  := $(OUT)/$(NAME).tap
 TARGET_TZX  := $(OUT)/$(NAME).tzx
 TARGET_DSK  := $(OUT)/$(NAME).dsk
+TARGET_TAP_NOSCR := $(OUT)/$(NOSCR).tap
+TARGET_TZX_NOSCR := $(OUT)/$(NOSCR).tzx
+TARGET_DSK_NOSCR := $(OUT)/$(NOSCR).dsk
 IMAGE_STAMP := $(BUILD)/.image
 
-.PHONY: all tap tzx dsk screen image clean
+.PHONY: all tap tzx dsk noscr tap-noscr tzx-noscr dsk-noscr screen image clean
 
-all: tap tzx dsk
+all: tap tzx dsk noscr
 tap: $(TARGET_TAP)
 tzx: $(TARGET_TZX)
 dsk: $(TARGET_DSK)
+noscr: tap-noscr tzx-noscr dsk-noscr
+tap-noscr: $(TARGET_TAP_NOSCR)
+tzx-noscr: $(TARGET_TZX_NOSCR)
+dsk-noscr: $(TARGET_DSK_NOSCR)
 screen: $(SCREEN_SCR)
 
 # Reutiliza la imagen ya construida; solo reconstruye si cambió el Dockerfile.
@@ -107,12 +125,17 @@ $(BUILD)/%.tap: $(BAS_DIR)/%.bas | $(BUILD) $(IMAGE_STAMP)
 	$(DOCKER_RUN) $(IMAGE_REF) $(BAS2TAP) -q -a10 -s$(NAME) $< $@ || { rm -f $@; exit 1; }
 
 # --- TAP / TZX ---
-# El orden de los bloques es el que espera el cargador: pantalla y luego código.
+# El orden de los bloques es el que espera el cargador: pantalla (si la hay) y luego código.
 $(TARGET_TAP): $(LOADER_TAP) $(SCREEN_TAP) $(GAME_TAP) | $(OUT)
 	cat $^ > $@.tmp
 	mv $@.tmp $@
 
-$(TARGET_TZX): $(TARGET_TAP) $(TAP2TZX) | $(IMAGE_STAMP)
+$(TARGET_TAP_NOSCR): $(LOADER_NOSCR_TAP) $(GAME_TAP) | $(OUT)
+	cat $^ > $@.tmp
+	mv $@.tmp $@
+
+# El TZX de cada versión sale de su TAP.
+$(OUT)/%.tzx: $(OUT)/%.tap $(TAP2TZX) | $(IMAGE_STAMP)
 	$(DOCKER_RUN) $(IMAGE_REF) $(PY) $(TAP2TZX) $< $@
 
 # --- DSK (+3) ---
@@ -121,7 +144,10 @@ $(TARGET_TZX): $(TARGET_TAP) $(TAP2TZX) | $(IMAGE_STAMP)
 $(DISK_TAPE): $(DISK_TAP) $(SCREEN_TAP) $(GAME_TAP)
 	cat $^ > $@
 
-$(TARGET_DSK): $(DISK_TAPE) $(TAP2DSK) | $(OUT) $(IMAGE_STAMP)
+$(DISK_NOSCR_TAPE): $(DISK_NOSCR_TAP) $(GAME_TAP)
+	cat $^ > $@
+
+$(OUT)/%.dsk: $(BUILD)/%-disk.tap $(TAP2DSK) | $(OUT) $(IMAGE_STAMP)
 	$(DOCKER_RUN) $(IMAGE_REF) $(PY) $(TAP2DSK) $< $@
 
 clean:
