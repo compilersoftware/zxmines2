@@ -13,11 +13,11 @@
 # las fuentes del host se montan en /work.
 #
 # La cinta reproduce la original (loader/build_tap.sh):
-#   cargador BASIC (loader/loader.bas) | SCREEN$ | CODE en 32768
+#   cargador BASIC (src/bas/loader.bas) | SCREEN$ | CODE en 32768
 # La pantalla de carga (de Matriax) se edita en assets/gfx/lscreen.png (256x192, paleta del
 # Spectrum) y se convierte a SCR con png2scr.py. El PNG salió con tools/scr2png.py del SCR
 # original, el de la cinta de 2003.
-# En el disco el cargador es loader/disk.bas, que carga la pantalla y el juego por su nombre
+# En el disco el cargador es src/bas/disk.bas, que carga la pantalla y el juego por su nombre
 # (en disco no vale LOAD "").
 
 DOCKER     ?= docker
@@ -44,14 +44,14 @@ OUT   := artifacts
 
 # Juego en C. El original se compilaba con z88dk 1.50 y "+zxansi", que hoy es
 # "+zx -clib=ansi" (printf con secuencias ANSI). Se enlaza en 32768 (org por defecto).
-SRC       := $(NAME).c
-SRC_DEPS  := gfxlib.c
+SRC_DIR   := src
+BAS_DIR   := $(SRC_DIR)/bas
+SRC       := $(SRC_DIR)/$(NAME).c
+SRC_DEPS  := $(SRC_DIR)/gfxlib.c
 ZCC_FLAGS := +zx -clib=ansi -O2 -vn
 ZCC_LIBS  := -lndos
 CODE_ADDR := 32768
 
-LOADER_BAS := loader/loader.bas
-DISK_BAS   := loader/disk.bas
 SCREEN_PNG := assets/gfx/lscreen.png
 
 GAME_BIN    := $(BUILD)/$(NAME).bin
@@ -103,7 +103,7 @@ $(SCREEN_TAP): $(SCREEN_SCR) $(BIN2TAP) | $(BUILD) $(IMAGE_STAMP)
 # bas2tap fuerza la extensión .tap, así que no admite un temporal .tap.tmp; si falla,
 # se borra la salida para no dejar un TAP a medias.
 # -a10: autoarranque en la línea 10; -s: nombre del programa en la cabecera de la cinta.
-$(BUILD)/%.tap: loader/%.bas | $(BUILD) $(IMAGE_STAMP)
+$(BUILD)/%.tap: $(BAS_DIR)/%.bas | $(BUILD) $(IMAGE_STAMP)
 	$(DOCKER_RUN) $(IMAGE_REF) $(BAS2TAP) -q -a10 -s$(NAME) $< $@ || { rm -f $@; exit 1; }
 
 # --- TAP / TZX ---
