@@ -1,0 +1,5 @@
+# Artefactos generados
+artifacts/
+
+# Intermedios de compilación (binario, bloques de cinta, stamp de la imagen)
+build/
