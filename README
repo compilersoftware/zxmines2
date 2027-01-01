@@ -15,15 +15,38 @@ v2.0
 
 
 Game:      NoP's Minesweeper v2.0
-Files:     zxmines2-loading-screen (the full game)
-           zxmines2-no-loading-screen (the same game, 
+Files:     zxmines2 (the full game, .tap/.tzx/.dsk)
+           zxmines2-no-loading-screen (the same game,
            but without the loading screen).
+           They are not stored in the repository: build
+           them with "make" (see "Building" below).
 Language:  C with 2 ASM routines (Border and Beep)
 Author:    Santiago Romero AKA NoP/Compiler Software
 LoadSCR:   Matriax 
 Email:     sromero at escomposlinux dot org
 Date:      24-January-2003
 Web:       http://www.speccy.org/compiler/
+Building:
+
+ The tape and disk images are not stored in the repository:
+ they are generated in artifacts/ (ignored by git). You only
+ need Docker and make; the compiler (z88dk) and the other
+ tools run inside a container built from the Dockerfile.
+
+   make              -> everything below
+   make tap|tzx|dsk  -> artifacts/zxmines2.{tap,tzx,dsk}
+   make noscr        -> artifacts/zxmines2-no-loading-screen.*
+                        (also tap-noscr, tzx-noscr, dsk-noscr)
+   make screen       -> build/screen.scr (loading screen only)
+   make image        -> rebuilds the Docker image
+   make clean        -> removes build/ and artifacts/
+
+ The .dsk files are +3 disks: choose "Loader" in the +3 menu.
+
+ Sources: src/ (C game), src/bas/ (BASIC loaders for tape
+ and disk), assets/gfx/lscreen.png (loading screen, converted
+ to SCR at build time) and tools/ (Python build scripts).
+
 Usage:
 
  Press the '1', '2' or '3' keys to start a new Easy,

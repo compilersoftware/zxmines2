@@ -16,14 +16,14 @@
 # Todo el trabajo (zcc, bas2tap, iDSK y los scripts de tools/) corre dentro del contenedor;
 # las fuentes del host se montan en /work.
 #
-# La cinta reproduce la original (loader/build_tap.sh):
+# La cinta reproduce la original de 2003:
 #   cargador BASIC (src/bas/loader.bas) | SCREEN$ | CODE en 32768
 # La pantalla de carga (de Matriax) se edita en assets/gfx/lscreen.png (256x192, paleta del
 # Spectrum) y se convierte a SCR con png2scr.py. El PNG salió con tools/scr2png.py del SCR
 # original, el de la cinta de 2003.
 # En el disco el cargador es src/bas/disk.bas, que carga la pantalla y el juego por su nombre
 # (en disco no vale LOAD "").
-# Las versiones sin pantalla de carga, como la original zxmines2-no-loading.screen.tap, usan
+# Las versiones sin pantalla de carga, como la cinta original sin pantalla (2003), usan
 # src/bas/loader-noscr.bas y src/bas/disk-noscr.bas, que solo cargan el juego.
 
 DOCKER     ?= docker
