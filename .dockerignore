@@ -1,4 +1,4 @@
 # The image is built entirely from downloaded sources (bas2tap, iDSK), the z88dk image and Alpine packages
-# (python3). Nothing from the repository needs to be sent as build context: the sources and the project
+# (python3, py3-pillow). Nothing from the repository needs to be sent as build context: the sources and the project
 # tools (tools/) are mounted at runtime, not copied into the image.
 *

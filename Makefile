@@ -5,6 +5,7 @@
 #   make tzx    -> artifacts/zxmines2.tzx (los mismos bloques que el TAP, con pausas)
 #   make dsk    -> artifacts/zxmines2.dsk (disco +3: DISK, el cargador que carga la opción
 #                  "Loader" del menú, SCREEN y ZXMINES2)
+#   make screen -> build/screen.scr (solo la pantalla de carga, PNG -> SCR)
 #   make image  -> reconstruye la imagen del contenedor (si cambió el Dockerfile)
 #   make clean  -> borra build/ y los artefactos
 #
@@ -12,7 +13,10 @@
 # las fuentes del host se montan en /work.
 #
 # La cinta reproduce la original (loader/build_tap.sh):
-#   cargador BASIC (loader/loader.bas) | SCREEN$ (screenshots/zxmines2.scr) | CODE en 32768
+#   cargador BASIC (loader/loader.bas) | SCREEN$ | CODE en 32768
+# La pantalla de carga (de Matriax) se edita en assets/gfx/lscreen.png (256x192, paleta del
+# Spectrum) y se convierte a SCR con png2scr.py. El PNG salió con tools/scr2png.py del SCR
+# original, el de la cinta de 2003.
 # En el disco el cargador es loader/disk.bas, que carga la pantalla y el juego por su nombre
 # (en disco no vale LOAD "").
 
@@ -30,6 +34,7 @@ ZCC     ?= zcc
 BAS2TAP ?= bas2tap
 PY      ?= python3
 BIN2TAP := tools/bin2tap.py
+PNG2SCR := tools/png2scr.py
 TAP2TZX := tools/tap2tzx.py
 TAP2DSK := tools/tap2dsk.py
 
@@ -47,9 +52,10 @@ CODE_ADDR := 32768
 
 LOADER_BAS := loader/loader.bas
 DISK_BAS   := loader/disk.bas
-SCREEN_SCR := screenshots/zxmines2.scr
+SCREEN_PNG := assets/gfx/lscreen.png
 
 GAME_BIN    := $(BUILD)/$(NAME).bin
+SCREEN_SCR  := $(BUILD)/screen.scr
 GAME_TAP    := $(BUILD)/code.tap
 SCREEN_TAP  := $(BUILD)/screen.tap
 LOADER_TAP  := $(BUILD)/loader.tap
@@ -61,12 +67,13 @@ TARGET_TZX  := $(OUT)/$(NAME).tzx
 TARGET_DSK  := $(OUT)/$(NAME).dsk
 IMAGE_STAMP := $(BUILD)/.image
 
-.PHONY: all tap tzx dsk image clean
+.PHONY: all tap tzx dsk screen image clean
 
 all: tap tzx dsk
 tap: $(TARGET_TAP)
 tzx: $(TARGET_TZX)
 dsk: $(TARGET_DSK)
+screen: $(SCREEN_SCR)
 
 # Reutiliza la imagen ya construida; solo reconstruye si cambió el Dockerfile.
 $(IMAGE_STAMP): Dockerfile | $(BUILD)
@@ -81,6 +88,10 @@ $(BUILD) $(OUT):
 # --- Juego ---
 $(GAME_BIN): $(SRC) $(SRC_DEPS) | $(IMAGE_STAMP)
 	$(DOCKER_RUN) $(IMAGE_REF) $(ZCC) $(ZCC_FLAGS) $(SRC) -o $@ $(ZCC_LIBS)
+
+# --- Pantalla de carga: PNG -> SCR ---
+$(SCREEN_SCR): $(SCREEN_PNG) $(PNG2SCR) | $(BUILD) $(IMAGE_STAMP)
+	$(DOCKER_RUN) $(IMAGE_REF) $(PY) $(PNG2SCR) $< $@
 
 # --- Bloques de cinta ---
 $(GAME_TAP): $(GAME_BIN) $(BIN2TAP) | $(IMAGE_STAMP)

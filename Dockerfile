@@ -79,12 +79,13 @@ FROM ${Z88DK_IMAGE}
 
 # Tool container: zcc (z88dk), plus bas2tap and iDSK in /usr/local/bin (static
 # binaries, so they run on Alpine) and Python for the project's tools
-# (bin2tap.py, tap2tzx.py, tap2dsk.py). Everything is invoked explicitly:
+# (png2scr.py and scr2png.py, which need Pillow; bin2tap.py, tap2tzx.py,
+# tap2dsk.py). Everything is invoked explicitly:
 #   docker run --rm IMAGE zcc ...
 #   docker run --rm IMAGE python3 tools/tap2dsk.py ...
 # The z88dk image has no ENTRYPOINT, so adding more tools does not change how
 # the image is launched.
-RUN apk add --no-cache python3
+RUN apk add --no-cache python3 py3-pillow
 
 COPY --from=bas2tap-build /tmp/bas2tap/src/bas2tap /usr/local/bin/bas2tap
 COPY --from=idsk-build /tmp/idsk/build/iDSK /usr/local/bin/iDSK
